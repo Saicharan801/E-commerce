@@ -4,7 +4,32 @@ export default {
         return {
             isOpen: false,
             showSearch: false,
+            searchText: "",
+            showDropdown: false
         }
+    },
+
+    computed: {
+        products() {
+            return this.$store.getters.allProducts;
+        },
+
+        filteredProducts() {
+            let text = this.searchText.toLowerCase();
+
+            if (!text) return [];
+
+            return this.products.filter(p =>
+                p.title.toLowerCase().includes(text) ||
+                p.category.toLowerCase().includes(text)
+            );
+        }
+    },
+    mounted() {
+        document.addEventListener("click", this.handleOutside);
+    },
+    beforeUnmount() {
+        document.removeEventListener("click", this.handleOutside);
     },
     methods: {
         toggleMenu() {
@@ -13,8 +38,16 @@ export default {
         toggleSearch() {
             this.showSearch = !this.showSearch;
             this.isOpen = false;
+        },
+        goToProduct(p) {
+            this.showDropdown = false;
+            this.$router.push(`/product/${p.id}`);
+        },
+        handleOutside(e) {
+        if (!this.$el.contains(e.target)) {
+            this.showDropdown = false;
         }
-
+    }
     }
 }
 </script>
@@ -22,8 +55,19 @@ export default {
     <div class="navbar">
         <div class="left" v-if="!showSearch">
             <h1><i>Beli-Beli.com</i></h1>
-            <input type="text" placeholder="search Product or Brand here">
+
+            <div class="search-box">
+                <input type="text" v-model="searchText" @focus="showDropdown = true"
+                    placeholder="search Product or Brand here" />
+
+                <div v-if="showDropdown && filteredProducts.length" class="dropdown">
+                    <div class="dropdown-item" v-for="p in filteredProducts" :key="p.id" @click="goToProduct(p)">
+                        {{ p.title }}
+                    </div>
+                </div>
+            </div>
         </div>
+
         <div class="mobile-search" v-if="showSearch">
             <input type="text" placeholder="Search Product or Brand here">
             <i class="fa-solid fa-xmark close-icon" @click="toggleSearch"></i>
@@ -115,6 +159,33 @@ export default {
 .close-icon {
     font-size: 22px;
     cursor: pointer;
+}
+
+.search-box {
+    position: relative;
+    width: 70%;
+}
+
+.dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 2000;
+}
+
+.dropdown-item {
+    padding: 10px;
+    cursor: pointer;
+}
+
+.dropdown-item:hover {
+    background: #f5f5f5;
 }
 
 @media (max-width:768px) {
